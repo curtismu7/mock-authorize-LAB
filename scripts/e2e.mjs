@@ -59,7 +59,7 @@ try {
   check((await page.getByTestId('mode-badge').textContent()) === 'Mock', 'Header toggle: the mode stays mock (shell-bar badge)');
   await page.keyboard.press('p');
   await page.getByRole('complementary', { name: 'Talk track' }).waitFor();
-  check((await page.getByTestId('mode-badge').innerText()) === 'Mock', 'Presenter (P): shows the talk-track line and keeps the header badge');
+  check((await page.getByTestId('mode-badge').textContent()) === 'Mock', 'Presenter (P): shows the talk-track line and keeps the header badge');
   await page.keyboard.press('Escape');
   check((await page.getByRole('complementary', { name: 'Talk track' }).count()) === 0, 'Presenter (Esc): leaves presenter mode');
 
