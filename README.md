@@ -12,7 +12,7 @@ Catalog: G4
 
 **Mock mode (the only mode, and the default).** Everything runs offline in one process. The engine decides by simple rules you edit. The token endpoint, the decision endpoints and the worker app are all stand-ins: the worker client ID and secret are **mock credentials** for this mock server (shown on the Connect page so they can be pasted into a client, and labelled as mock), and every token it issues is a mock token that is good only here. It is not PingOne, not a policy engine and not a security control. Nothing here reaches a real tenant, and a netguard refuses every outbound socket, DNS lookup, fetch and UDP send or connect (it has a self-test, and a test proves a whole session makes zero attempts).
 
-**Live mode: not available.** This app is itself the mock server, so it has no live backend and never calls PingOne. The header's Mock / Live toggle is on every page; pressing Live is refused with that message and the page stays in mock. `MOCKAZ_LAB_MODE=live` in the settings file is refused at start with the same message. The banner on every page, in presenter mode too, says it is simulated and names the mode.
+**Live mode: not available.** This app is itself the mock server, so it has no live backend and never calls PingOne. The header's Mock / Live toggle is on every page; pressing Live is refused with that message and the page stays in mock. `MOCKAZ_LAB_MODE=live` in the settings file is refused at start with the same message. The page opens on a MOCK modal (the shared `mode-modal`) that says it is simulated and not PingOne; the header badge keeps naming the mode.
 
 ### What you get
 
@@ -21,7 +21,7 @@ Catalog: G4
 - **Decisions**: every decision, from the Try page ("Console") and from clients calling the API ("API").
 - **Connect**: the base URL, the mock worker client ID and secret, and the endpoints, ready to paste into a client.
 - **How it fits**: a ReactFlow diagram (diagram-studio/1 data, loaded by name from `server/diagrams/`) with movable boxes, Simulate, speed and Reset.
-- **Presenter mode** (`P`; `Esc` leaves it): a larger page with the talk-track line for the page (`docs/talk-track.md`, generated from `content/stories.json`). The banner stays.
+- **Presenter mode** (`P`; `Esc` leaves it): a larger page with the talk-track line for the page (`docs/talk-track.md`, generated from `content/stories.json`). The header badge stays.
 
 ### The PingOne-shaped API
 
@@ -86,7 +86,7 @@ Other variables: `VITE_PORT` (Vite dev server, default 4851, `npm run dev`) and 
 
 ## Mock and live modes
 
-The header has a **Mock / Live** toggle on every page, with a mode chip, and the banner shows the same mode. Mock is the only mode: pressing Live shows "Live mode is not available: Mock Authorize is itself the mock server. It has no live backend and never calls PingOne. Use mock." and changes nothing. Mock/Live toggles nothing else, because there is nothing live to switch to.
+The header has a **Mock / Live** toggle on every page, with a mode chip, and the opening modal shows the same mode. Mock is the only mode: pressing Live shows "Live mode is not available: Mock Authorize is itself the mock server. It has no live backend and never calls PingOne. Use mock." and changes nothing. Mock/Live toggles nothing else, because there is nothing live to switch to.
 
 ## Health, doctor and reset
 

@@ -8,6 +8,7 @@ import Decisions from "./pages/Decisions.jsx";
 import Diagram from "./pages/Diagram.jsx";
 import Rules from "./pages/Rules.jsx";
 import Try from "./pages/Try.jsx";
+import ModeModal from "./mode-modal/ModeModal.jsx";
 import { get, post } from "./lib/api.js";
 import TopMenu, { applyFontSize } from "./top-menu/TopMenu.jsx";
 import TalkTrackDialog from "./talk-track/TalkTrackDialog.jsx";
@@ -21,6 +22,11 @@ const PAGES = [["rules", "Rules"], ["try", "Try"], ["decisions", "Decisions"], [
 // Presenter mode shows the talk-track line for the page. The lines are the stories in content/stories.json, the same data docs/talk-track.md is generated from.
 const PRESENTER_STORY = { rules: "S01", try: "S02", decisions: "S03", connect: "S03", diagram: "S04" };
 const LIVE_FALLBACK = "Live mode is not available: Mock Authorize is itself the mock server. It has no live backend and never calls PingOne. Use mock.";
+// The real-or-mock modal (shared mode-modal). Mock is the only mode this lab has; the Real line is here so the modal never falls back to a tenant claim.
+const MODE_LINES = {
+  mock: "Mock Authorize answers from rules on this machine. It is not PingOne, and nothing here reaches a real tenant. Its answer shapes are UNVERIFIED against PingOne.",
+  real: "Mock Authorize has no real backend. It never calls PingOne, and its answer shapes are UNVERIFIED against PingOne.",
+};
 const store = {
   read(k) { try { return localStorage.getItem(k); } catch { return null; } },
   write(k, v) { try { localStorage.setItem(k, v); } catch { /* storage may be blocked */ } },
@@ -118,9 +124,6 @@ export default function App() {
         </TopMenu>
       </header>
       <main className="page" id="main" tabIndex={-1}>
-        <p className="banner" role="note" data-state="mock">
-          Simulated, {mode} mode. Mock Authorize answers from rules on this machine. It is not PingOne, and nothing here reaches a real tenant. Its answer shapes are UNVERIFIED against PingOne.
-        </p>
         <ReturnLink app="mock-authorize" />
         <div role="status" data-testid="live-note" className="live-note">{liveNote && <p className="alert">{liveNote}</p>}</div>
         <p className="sr-only" role="status">{resetNote}</p>
@@ -136,6 +139,7 @@ export default function App() {
       <TalkTrackDialog isOpen={talkOpen} onClose={() => setTalkOpen(false)} talk={talkSteps} />
 
       </main>
+      <ModeModal mode={mode} lines={MODE_LINES} storageKey="mockaz-mode" />
     </div>
   );
 }

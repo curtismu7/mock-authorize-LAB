@@ -11,6 +11,7 @@ import App from "../App.jsx";
 const RULES = { denyAmountUsd: 2000, stepUpAmountUsd: 500, consentTypes: ["transfer"], denyTools: [], hitlTools: [] };
 const NOTE = { name: "Opened from Customer Agent LAB" };
 beforeEach(() => {
+  sessionStorage.clear();
   window.location.hash = "";
   globalThis.fetch = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ rules: RULES, defaults: RULES, edited: [], decisions: [] }) }));
 });
@@ -26,14 +27,14 @@ describe("return link", () => {
     for (const [h, f] of pins) expect(createHash("sha256").update(fs.readFileSync(path.join(dir, f))).digest("hex"), f).toBe(h);
   });
 
-  it("?from=customer-agent: banner first, strip right below, header Back in the shell bar TopMenu", async () => {
+  it("?from=customer-agent: the strip first in main, header Back in the shell bar TopMenu", async () => {
     window.history.replaceState(null, "", "/?from=customer-agent&uc=UC6&vertical=banking");
     render(<App />);
     const note = await screen.findByRole("note", NOTE);
     expect(note.textContent).toContain("UC6");
-    expect(document.querySelector("p.banner").nextElementSibling).toBe(note);
+    expect(document.querySelector("main > p.banner")).toBeNull();
     expect(document.querySelector("header.shell-bar .shell-right button.return-link--header")).not.toBeNull();
-    expect(document.querySelector("main").firstElementChild).toBe(document.querySelector("p.banner")); // shell bar first, then main with the banner first
+    expect(document.querySelector("main").firstElementChild).toBe(note); // shell bar first, then main with the strip first
     expect(screen.getAllByRole("button", { name: /Back to Customer Agent LAB/ })).toHaveLength(2);
   });
 

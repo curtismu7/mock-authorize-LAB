@@ -1,6 +1,6 @@
 /* App layout only. Colours, fonts, controls and the dark theme come from styles/standalone-ui.css (loaded first). Tokens only here:
    no colour literals, no dark-mode media queries, no forced priority, breakpoints 600px and 900px only. */
-/* Page frame (UI patterns section 3): one centred 2200px column; the simulation banner is its first child. The shared sheet
+/* Page frame (UI patterns section 3): one centred 2200px column; the hand-off strip is its first child. The shared sheet
    gives the body its 16px side gutter, so the page only adds vertical space. */
 .page { max-width: 2200px; margin: 0 auto; padding: 8px 0 32px; }
 h2 { margin: 8px 0 4px; font-size: 22px; }
@@ -30,7 +30,7 @@ html { font-size: var(--fs, 16px); }
 .shell-nav a:hover { border-color: var(--on-box); }
 .shell-nav a[aria-current="page"] { background: var(--accent-gradient); color: var(--on-accent); font-weight: 600; }
 .shell-bar .shell-right { margin-left: auto; } /* TopMenu renders .top-menu.shell-right; its own layout stays */
-/* The hand-off strip sits right below the banner; keep a clear gap before the page content (its own margin is inline). */
+/* The hand-off strip sits right below the page header; keep a clear gap before the page content (its own margin is inline). */
 .return-link--strip + .live-note { margin-top: 16px; }
 .theme { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
 .seg { display: inline-flex; flex-wrap: wrap; gap: 4px; }

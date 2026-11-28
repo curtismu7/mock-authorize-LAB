@@ -16,7 +16,7 @@ export function renderTalkTrack(stories) {
     '',
     'Generated from `content/stories.json` by `npm run talk-track`. Do not edit by hand: edit the stories, then regenerate.',
     '',
-    'Say first: this is a simulation. Mock Authorize answers from rules on this machine. It is not PingOne, and its answer shapes are UNVERIFIED against PingOne. The banner on every page says so, in presenter mode too.',
+    'Say first: this is a simulation. Mock Authorize answers from rules on this machine. It is not PingOne, and its answer shapes are UNVERIFIED against PingOne. The Mock modal that opens the page says so, and the header badge keeps saying Mock.',
     '',
   ];
   for (const s of stories) lines.push(`## ${s.id} ${s.title}`, '', s.say, '');
