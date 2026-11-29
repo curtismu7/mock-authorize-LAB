@@ -23,6 +23,7 @@ function fakeServer() {
     return ok({});
   });
 }
+const seenModal = () => { sessionStorage.setItem("mockaz-mode-seen-mock", "1"); sessionStorage.setItem("mockaz-mode-seen-real", "1"); };
 beforeEach(() => { localStorage.clear(); sessionStorage.clear(); window.location.hash = ""; resetOk = true; fakeServer(); });
 
 describe("Reset (rule 3)", () => {
@@ -86,7 +87,7 @@ describe("Real-or-mock modal (rule 2)", () => {
     }
   });
 
-  it("says MOCK until /api/info answers, then REAL with its own line if the server reports Real", async () => {
+  it("shows no modal until /api/info answers, then REAL with its own line if the server reports Real", async () => {
     const base = globalThis.fetch;
     let release;
     const held = new Promise((r) => { release = r; });
@@ -95,7 +96,8 @@ describe("Real-or-mock modal (rule 2)", () => {
       return base(url, init);
     });
     render(<App />);
-    expect((await screen.findByTestId("mode-modal")).dataset.mode).toBe("mock");
+    await screen.findByLabelText(/Deny above/);
+    expect(screen.queryByTestId("mode-modal")).toBeNull();
     release();
     await waitFor(() => expect(screen.getByTestId("mode-modal").dataset.mode).toBe("real"));
     expect(screen.getByTestId("mode-modal")).toHaveTextContent(/REAL/);
@@ -152,6 +154,7 @@ describe("Shell bar (UI patterns section 1)", () => {
 
 describe("Presenter mode (rule 3)", () => {
   it("P toggles it, Esc leaves it, the header badge stays, and the talk-track line for the page shows", async () => {
+    seenModal(); // v2 stops every key reaching the page while the modal is open
     render(<App />);
     await screen.findByLabelText(/Deny above/);
     await userEvent.keyboard("p");
@@ -168,6 +171,7 @@ describe("Presenter mode (rule 3)", () => {
   });
 
   it("ignores P typed in a field and P with Ctrl, Cmd or Alt held", async () => {
+    seenModal(); // v2 stops every key reaching the page while the modal is open
     render(<App />);
     await userEvent.click(await screen.findByLabelText(/Deny above/));
     await userEvent.keyboard("p");
@@ -178,6 +182,7 @@ describe("Presenter mode (rule 3)", () => {
   });
 
   it("Esc outside presenter mode does nothing", async () => {
+    seenModal(); // v2 stops every key reaching the page while the modal is open
     render(<App />);
     await screen.findByLabelText(/Deny above/);
     await userEvent.keyboard("{Escape}");

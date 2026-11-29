@@ -47,7 +47,7 @@ export function createApp({
   const small = express.json({ limit: '256kb' });
   api.use(sameOriginWrites({ allowedHosts, port }));
   api.use('/health', health.router);
-  // What this build is: the banner on every page reads it. Public, no per-visitor data.
+  // What this build is: the header badge and the real-or-mock modal read it. Public, no per-visitor data.
   // This app has no live mode: `live: false` tells the header toggle to refuse Live with the honest message.
   // Rule 19: the Mock/Real toggle. Mock Authorize is itself the mock server, so Real is never available: it is
   // refused with 409 and the honest reason, and the mode never changes. GET /api/info carries the toggle shape.
