@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../../App.jsx";
@@ -23,7 +23,8 @@ function fakeServer() {
     return ok({});
   });
 }
-beforeEach(() => { localStorage.clear(); window.location.hash = ""; resetOk = true; fakeServer(); });
+const seenModal = () => { sessionStorage.setItem("mockaz-mode-seen-mock", "1"); sessionStorage.setItem("mockaz-mode-seen-real", "1"); };
+beforeEach(() => { localStorage.clear(); sessionStorage.clear(); window.location.hash = ""; resetOk = true; fakeServer(); });
 
 describe("Reset (rule 3)", () => {
   it("is in the header and asks the server to reset, then says what it did and what it kept", async () => {
@@ -43,7 +44,7 @@ describe("Reset (rule 3)", () => {
   it("remounts the page, so the diagram boxes (held in page state) start over", async () => {
     render(<App />);
     await userEvent.click(screen.getByRole("link", { name: "How it fits" }));
-    // The banner opens <main> and stays put; the page itself is the last child and is the part that remounts.
+    // The page itself is the last child of <main> and is the part that remounts.
     const before = screen.getByRole("main").lastElementChild;
     await userEvent.click(screen.getByTestId("reset"));
     await screen.findByText(/Worker credentials kept/);
@@ -51,14 +52,56 @@ describe("Reset (rule 3)", () => {
   });
 });
 
-describe("Simulation banner (rule 2)", () => {
-  it("says it is simulated and names the mode, on every page", async () => {
+describe("Real-or-mock modal (rule 2)", () => {
+  it("opens on MOCK with the lab's own line, closes on Got it, and does not come back for the session", async () => {
+    const { unmount } = render(<App />);
+    const modal = await screen.findByTestId("mode-modal");
+    expect(modal).toHaveAttribute("data-mode", "mock");
+    expect(modal).toHaveTextContent(/MOCK/);
+    expect(modal).toHaveTextContent(/Mock Authorize answers from rules on this machine/);
+    expect(modal).toHaveTextContent(/It is not PingOne, and nothing here reaches a real tenant/);
+    expect(modal).toHaveTextContent(/UNVERIFIED against PingOne/);
+    await userEvent.click(screen.getByTestId("mode-modal-ok"));
+    expect(screen.queryByTestId("mode-modal")).toBeNull();
+    unmount();
     render(<App />);
-    expect(await screen.findByRole("note")).toHaveTextContent(/^Simulated, mock mode\. Mock Authorize answers from rules on this machine/);
+    await screen.findByLabelText(/Deny above/);
+    expect(screen.queryByTestId("mode-modal")).toBeNull();
+  });
+
+  it("closes on Escape too", async () => {
+    render(<App />);
+    await screen.findByTestId("mode-modal");
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByTestId("mode-modal")).toBeNull();
+  });
+
+  it("the old simulation paragraph is gone from every page, and the header badge still says Mock", async () => {
+    render(<App />);
+    await userEvent.click(await screen.findByTestId("mode-modal-ok"));
     for (const name of ["Try", "Decisions", "Connect", "How it fits", "Rules"]) {
       await userEvent.click(screen.getByRole("link", { name }));
-      expect(screen.getByRole("note")).toHaveTextContent(/Simulated, mock mode/);
+      expect(document.querySelector("main > p.banner")).toBeNull();
+      expect(screen.queryByText(/^Simulated, mock mode/)).toBeNull();
+      expect(screen.getByTestId("mode-badge")).toHaveTextContent("Mock");
     }
+  });
+
+  it("shows no modal until /api/info answers, then REAL with its own line if the server reports Real", async () => {
+    const base = globalThis.fetch;
+    let release;
+    const held = new Promise((r) => { release = r; });
+    globalThis.fetch = vi.fn(async (url, init) => {
+      if (url === "/api/info") { await held; return { ok: true, status: 200, json: async () => ({ mode: "real", source: "real", realAvailable: true }) }; }
+      return base(url, init);
+    });
+    render(<App />);
+    await screen.findByLabelText(/Deny above/);
+    expect(screen.queryByTestId("mode-modal")).toBeNull();
+    release();
+    await waitFor(() => expect(screen.getByTestId("mode-modal").dataset.mode).toBe("real"));
+    expect(screen.getByTestId("mode-modal")).toHaveTextContent(/REAL/);
+    expect(screen.getByTestId("mode-modal")).toHaveTextContent(/no real backend/);
   });
 });
 
@@ -76,9 +119,8 @@ describe("Mock | Live mode dropdown (header, every page)", () => {
 
   it("refuses Real through POST /api/mode with the server's honest 409 reason and stays in mock; Mock clears the message", async () => {
     render(<App />);
-    await screen.findByText(/Simulated, mock mode/);
     const select = screen.getByTestId("mode-select");
-    expect(within(select).getByRole("option", { name: "Real" })).toBeDisabled(); // Real is unavailable
+    await waitFor(() => expect(within(select).getByRole("option", { name: "Real" })).toBeDisabled()); // Real is unavailable once /api/info has answered
     fireEvent.change(select, { target: { value: "real" } });
     expect(requests).toContain('POST /api/mode');
     expect(await screen.findByText("Live mode is not available: test.")).toBeInTheDocument();
@@ -91,9 +133,9 @@ describe("Mock | Live mode dropdown (header, every page)", () => {
 });
 
 describe("Shell bar (UI patterns section 1)", () => {
-  it("brand, Mock badge, the current page pill and the TopMenu in header.shell-bar; then <main> with the banner first, on every page", async () => {
+  it("brand, Mock badge, the current page pill and the TopMenu in header.shell-bar; then <main>, with no simulation paragraph in it, on every page", async () => {
     render(<App />);
-    await screen.findByRole("note");
+    await screen.findByLabelText(/Deny above/);
     for (const name of ["Rules", "Try", "Decisions", "Connect", "How it fits"]) {
       await userEvent.click(screen.getByRole("link", { name }));
       const bar = document.querySelector("header.shell-bar");
@@ -104,18 +146,20 @@ describe("Shell bar (UI patterns section 1)", () => {
       expect(bar.querySelector('.shell-nav a[aria-current="page"]')).toHaveTextContent(name);
       expect(bar.querySelector("[data-testid=top-menu]")).toHaveClass("shell-right");
       expect(bar.nextElementSibling).toBe(screen.getByRole("main"));
-      expect(screen.getByRole("main").firstElementChild).toBe(screen.getByRole("note"));
+      expect(screen.getByRole("main").firstElementChild).toBe(screen.getByTestId("live-note"));
+      expect(document.querySelector("main > p.banner")).toBeNull();
     }
   });
 });
 
 describe("Presenter mode (rule 3)", () => {
-  it("P toggles it, Esc leaves it, the banner stays, and the talk-track line for the page shows", async () => {
+  it("P toggles it, Esc leaves it, the header badge stays, and the talk-track line for the page shows", async () => {
+    seenModal(); // v2 stops every key reaching the page while the modal is open
     render(<App />);
-    await screen.findByRole("note");
+    await screen.findByLabelText(/Deny above/);
     await userEvent.keyboard("p");
     expect(await screen.findByRole("complementary", { name: "Talk track" })).toHaveTextContent("Set the rules");
-    expect(screen.getByRole("note")).toHaveTextContent(/Simulated, mock mode/);
+    expect(screen.getByTestId("mode-badge")).toHaveTextContent("Mock");
     expect(screen.getByTestId("presenter")).toHaveAttribute("aria-pressed", "true");
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("complementary", { name: "Talk track" })).not.toBeInTheDocument();
@@ -123,10 +167,11 @@ describe("Presenter mode (rule 3)", () => {
     expect(screen.getByRole("complementary", { name: "Talk track" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("link", { name: "Try" }));
     expect(screen.getByRole("complementary", { name: "Talk track" })).toHaveTextContent("Try a request");
-    expect(screen.getByRole("note")).toBeInTheDocument();
+    expect(screen.getByTestId("mode-badge")).toBeInTheDocument();
   });
 
   it("ignores P typed in a field and P with Ctrl, Cmd or Alt held", async () => {
+    seenModal(); // v2 stops every key reaching the page while the modal is open
     render(<App />);
     await userEvent.click(await screen.findByLabelText(/Deny above/));
     await userEvent.keyboard("p");
@@ -137,8 +182,9 @@ describe("Presenter mode (rule 3)", () => {
   });
 
   it("Esc outside presenter mode does nothing", async () => {
+    seenModal(); // v2 stops every key reaching the page while the modal is open
     render(<App />);
-    await screen.findByRole("note");
+    await screen.findByLabelText(/Deny above/);
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("complementary", { name: "Talk track" })).not.toBeInTheDocument();
   });

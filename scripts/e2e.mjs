@@ -39,11 +39,18 @@ try {
   await waitFor(`${base}/api/health`);
   browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  // The page opens on the MOCK modal (shared mode-modal): check it, close it, and check it stays away after a reload in the same session.
   await page.goto(`${base}/`);
+  await page.getByTestId('mode-modal').waitFor({ timeout: 10000 });
+  check((await page.getByTestId('mode-modal').getAttribute('data-mode')) === 'mock' && /MOCK/.test(await page.getByTestId('mode-modal').innerText()), 'Modal: opens saying MOCK');
+  await page.getByTestId('mode-modal-ok').click();
+  check((await page.getByTestId('mode-modal').count()) === 0, 'Modal: closes on Got it');
+  await page.reload();
+  await page.getByLabel(/Deny above/).waitFor({ timeout: 10000 }).catch(() => {});
+  check((await page.getByTestId('mode-modal').count()) === 0 && (await page.locator('main > p.banner').count()) === 0, 'Modal: not shown again after a reload in the same session; no simulation banner');
   // The default page must render something: a blank main area was shipped once (the default was a page that did not exist).
   await page.getByLabel(/Deny above/).waitFor({ timeout: 10000 }).catch(() => {});
   check(await page.getByLabel(/Deny above/).count() === 1, 'Default page: opens on Rules, not blank');
-  check((await page.getByRole('note').innerText()).startsWith('Simulated, mock mode.'), 'Banner: says simulated and names the mode');
   // The shared TopMenu: the mode is a select; Real is a disabled option whose title says why.
   const real = page.getByTestId('mode-real');
   await page.waitForFunction(() => document.querySelector('[data-testid="mode-real"]')?.disabled === true);
@@ -52,7 +59,7 @@ try {
   check((await page.getByTestId('mode-badge').textContent()) === 'Mock', 'Header toggle: the mode stays mock (shell-bar badge)');
   await page.keyboard.press('p');
   await page.getByRole('complementary', { name: 'Talk track' }).waitFor();
-  check((await page.getByRole('note').count()) === 1, 'Presenter (P): shows the talk-track line and keeps the banner');
+  check((await page.getByTestId('mode-badge').textContent()) === 'Mock', 'Presenter (P): shows the talk-track line and keeps the header badge');
   await page.keyboard.press('Escape');
   check((await page.getByRole('complementary', { name: 'Talk track' }).count()) === 0, 'Presenter (Esc): leaves presenter mode');
 
